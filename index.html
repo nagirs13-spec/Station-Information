@@ -71,6 +71,21 @@
   .suica-grp li.x b{color:#bbb}
   .attn{font-size:12px;color:var(--sub);margin-top:8px}
   .totop{text-align:right;font-size:12px;margin-top:6px}
+  .dir-links{font-size:13px;margin:4px 0 0;display:flex;flex-direction:column;gap:4px}
+  .dir-links a.on{font-weight:bold;color:var(--text);text-decoration:none}
+  .dir-links a.on::before{content:"▶ ";color:var(--green)}
+  .tt-day{font-size:14px;font-weight:bold;margin:0 0 6px}
+  table.tt{border-collapse:collapse;width:100%}
+  table.tt th{width:3.2em;text-align:center;background:var(--bg);font-size:14px;white-space:nowrap}
+  table.tt td{padding:4px 6px}
+  .tt-cells{display:flex;flex-wrap:wrap;gap:2px 14px}
+  .tr{display:inline-flex;align-items:baseline;gap:2px;font-size:13px}
+  .tr .k{font-size:11px;color:var(--sub)}
+  .tr .m{font-size:18px;font-weight:bold;color:var(--text)}
+  .tr .d{font-size:11px;color:var(--sub)}
+  .tt-legend{font-size:12px;margin-top:14px;color:var(--text)}
+  .tt-legend dt{font-weight:bold;margin-top:6px}
+  .tt-legend dd{margin:0 0 0 1em;color:var(--sub)}
   footer{margin-top:40px;background:#333;color:#ccc;font-size:12px;padding:16px}
   footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
   footer a{color:#fff}
@@ -131,8 +146,11 @@
 
   <!-- ===== 時刻表 ===== -->
   <section id="page-time" hidden>
-    <h2>時刻表</h2>
-    <p class="notice">時刻表は準備中です。</p>
+    <div class="dir-links" id="dirLinks"></div>
+    <h2 id="ttTitle"></h2>
+    <p class="tt-day">平日</p>
+    <table class="tt" id="ttTable"></table>
+    <div class="tt-legend" id="ttLegend"></div>
   </section>
 
   <nav class="sub" id="subNavBottom" style="margin-top:32px"></nav>
@@ -373,7 +391,9 @@ const PAGES = [
 ];
 function currentPage(){
   const h = location.hash.replace("#","");
-  return (h === "info" || h === "time") ? h : "map";
+  if (h === "info") return "info";
+  if (h === "time" || h.startsWith("time_")) return "time";
+  return "map";
 }
 function renderSubNav(){
   const cur = currentPage();
@@ -386,6 +406,10 @@ function showPage(){
   document.title = (cur==="map" ? "駅構内図・バリアフリー情報" : PAGES.find(p=>p.id===cur).label) + `（${STATION.name}）`;
   $("crumbLast").textContent = cur==="map" ? `駅構内図・バリアフリー情報（${STATION.name}）` : STATION.name;
   renderSubNav();
+  if (cur === "time"){
+    const t = location.hash.match(/^#time_(\d+)/);
+    if (t) setTimeout(()=>window.scrollToHour(t[1]),0);
+  }
   if (cur === "map"){
     const m = location.hash.match(/^#map-(\w+)/);
     selectFloor(m ? m[1] : STATION.floors[0].id, false);
@@ -460,6 +484,44 @@ $("transfers").innerHTML = STATION.transfers.map(t =>
   $("infoBody").innerHTML=h;
 })();
 
+/* ============================================================
+   時刻表（timetable.json と同じ内容）— 乗換案内の模擬システムでも同じデータを使えます
+   表示・機能は実際の駅時刻表ページに合わせています（時間帯へのリンク例：#time_14）
+   ============================================================ */
+const TIMETABLE = {"station": "スマートステーション", "note": "上野駅 東北・北海道新幹線（2026年12月・平日）の時刻を参考に作成", "lines": [{"id": "down", "name": "東北・北海道新幹線", "dir": "宇都宮・郡山・仙台・盛岡・新青森・新函館北斗方面（下り）", "track": "1番線", "trains": [{"time": "06:06", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "06:06", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "06:10", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "06:18", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "06:26", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "06:38", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "06:46", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "07:02", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "07:06", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "07:14", "train": "はやぶさ", "dest": "新函館北斗", "code": "はぶ"}, {"time": "07:18", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "07:22", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "07:38", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "07:46", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "07:50", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "07:56", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "08:02", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "08:13", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "08:32", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "08:43", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "08:51", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "08:58", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "09:06", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "09:14", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "09:22", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "09:46", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "09:48", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "09:54", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "10:06", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "10:09", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "10:17", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "10:24", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "10:32", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "10:36", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "10:43", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "10:51", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "11:06", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "11:14", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "11:26", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "11:28", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "11:34", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "11:42", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "11:48", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "12:02", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "12:06", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "12:14", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "12:18", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "12:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "12:34", "train": "はやぶさ", "dest": "仙台", "code": "はぶ"}, {"time": "12:42", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "12:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "13:06", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "13:14", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "13:18", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "13:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "13:34", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "13:42", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "13:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "14:06", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "14:14", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "14:18", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "14:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "14:34", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "14:42", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "14:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "15:06", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "15:14", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "15:18", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "15:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "15:34", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "15:42", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "15:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "16:06", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "16:14", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "16:18", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "16:26", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "16:34", "train": "はやぶさ", "dest": "新青森", "code": "はぶ"}, {"time": "16:42", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "16:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "17:02", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "17:06", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "17:22", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "17:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "17:34", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "17:42", "train": "なすの", "dest": "郡山", "code": "な"}, {"time": "17:50", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "18:02", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "18:06", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "18:14", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "18:26", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "18:34", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "18:42", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "18:50", "train": "はやぶさ・こまち", "dest": "盛岡・秋田", "code": "はぶ"}, {"time": "18:54", "train": "やまびこ・つばさ", "dest": "仙台・山形", "code": "や"}, {"time": "19:02", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "19:06", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "19:14", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "19:22", "train": "やまびこ・つばさ", "dest": "仙台・新庄", "code": "や"}, {"time": "19:26", "train": "はやぶさ・こまち", "dest": "新函館北斗・秋田", "code": "はぶ"}, {"time": "19:34", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "19:46", "train": "はやぶさ", "dest": "盛岡", "code": "はぶ"}, {"time": "20:02", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "20:14", "train": "やまびこ", "dest": "盛岡", "code": "や"}, {"time": "20:22", "train": "はやぶさ・こまち", "dest": "新青森・秋田", "code": "はぶ"}, {"time": "20:34", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "20:38", "train": "はやぶさ", "dest": "仙台", "code": "はぶ"}, {"time": "20:50", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "21:02", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "21:18", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "21:30", "train": "やまびこ", "dest": "仙台", "code": "や"}, {"time": "21:54", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "22:06", "train": "なすの", "dest": "那須塩原", "code": "な"}, {"time": "22:30", "train": "なすの", "dest": "那須塩原", "code": "な"}]}, {"id": "up", "name": "東北・北海道新幹線", "dir": "東京方面（上り）", "track": "2番線", "trains": [{"time": "06:59", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "07:15", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "07:27", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "07:39", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "07:51", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "07:58", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "08:09", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "08:21", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "08:28", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "08:36", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "08:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "08:59", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "09:07", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "09:23", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "09:54", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "10:02", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "10:09", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "10:21", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "10:28", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "10:36", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "10:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "10:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "10:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "11:03", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "11:11", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "11:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "11:35", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "11:39", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "11:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "11:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "11:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "12:11", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "12:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "12:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "12:43", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "12:43", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "12:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "12:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "13:11", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "13:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "13:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "13:31", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "13:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "13:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "13:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "14:11", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "14:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "14:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "14:31", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "14:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "14:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "14:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "15:11", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "15:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "15:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "15:31", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "15:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "15:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "16:11", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "16:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "16:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "16:31", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "16:39", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "16:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "16:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "17:11", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "17:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "17:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "17:31", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "17:39", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "17:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "17:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "17:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "18:11", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "18:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "18:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "18:31", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "18:31", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "18:39", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "18:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "18:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "18:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "19:11", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "19:23", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "19:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "19:35", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "19:39", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "19:51", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "19:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "20:03", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "20:11", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "20:15", "train": "なすの", "dest": "東京", "code": "な"}, {"time": "20:23", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "20:27", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "20:39", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "20:43", "train": "やまびこ・つばさ", "dest": "東京", "code": "や"}, {"time": "20:55", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "20:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "21:07", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "21:39", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "21:43", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "21:55", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "21:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "22:19", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "22:19", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "22:35", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "22:43", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "22:47", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "22:59", "train": "はやぶさ・こまち", "dest": "東京", "code": "はぶ"}, {"time": "23:07", "train": "はやぶさ", "dest": "東京", "code": "はぶ"}, {"time": "23:15", "train": "やまびこ", "dest": "東京", "code": "や"}, {"time": "23:23", "train": "つばさ", "dest": "東京", "code": "つ"}, {"time": "23:39", "train": "やまびこ", "dest": "東京", "code": "や"}]}]};
+
+(function(){
+  const KIND = {"はやぶさ":"はぶ","こまち":"こ","つばさ":"つ","やまびこ":"や","なすの":"な"};
+  const DEST = {"仙台":"仙","新青森":"青","秋田":"秋","盛岡":"盛","新函館北斗":"函","那須塩原":"那","山形":"山","新庄":"新","郡山":"郡","東京":""};
+  const DEFAULT_DEST = { down:"仙台", up:"東京" };   // 無印の行先
+  let cur = TIMETABLE.lines[0].id;
+
+  function abbrDest(L, dest){
+    const ds = dest.split("・");
+    if (ds.length===1 && ds[0]===DEFAULT_DEST[L.id]) return "";
+    return ds.map(d=>DEST[d] ?? d).join("・");
+  }
+  function render(){
+    const L = TIMETABLE.lines.find(l=>l.id===cur);
+    $("dirLinks").innerHTML = TIMETABLE.lines.map(l=>
+      `<a href="#time" data-l="${l.id}" class="${l.id===cur?'on':''}">${l.name} ${l.dir}</a>`).join("");
+    $("ttTitle").textContent = `${STATION.name} ${L.name} ${L.dir}`;
+    const hours = {};
+    L.trains.forEach(t=>{ (hours[+t.time.slice(0,2)] ||= []).push(t); });
+    $("ttTable").innerHTML = Object.keys(hours).map(Number).sort((a,b)=>a-b).map(h=>
+      `<tr id="time_${h}"><th>${h}時</th><td><div class="tt-cells">`+
+      hours[h].map(t=>`<span class="tr"><span class="k">${t.train.split("・").map(x=>KIND[x]||x).join("・")}</span><span class="m">${t.time.slice(3)}</span><span class="d">${abbrDest(L,t.dest)}</span></span>`).join("")+
+      `</div></td></tr>`).join("");
+    const used = [...new Set(L.trains.flatMap(t=>t.dest.split("・")))].filter(d=>d!==DEFAULT_DEST[L.id]);
+    $("ttLegend").innerHTML = `<dl>
+      <dt>列車種別・列車名</dt><dd>${Object.entries(KIND).map(([k,v])=>`${v}=${k}`).join("　")}</dd>
+      <dt>行き先・経由</dt><dd>無印=${DEFAULT_DEST[L.id]}　${used.map(d=>`${DEST[d]}=${d}`).join("　")}</dd>
+    </dl>`;
+  }
+  $("dirLinks").addEventListener("click",e=>{const a=e.target.closest("a"); if(a){e.preventDefault(); cur=a.dataset.l; render();}});
+  window.scrollToHour = h => { const r=document.getElementById("time_"+h); if(r) r.scrollIntoView(); };
+  render();
+})();
 window.addEventListener("hashchange", showPage);
 showPage();
 </script>
